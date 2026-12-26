@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FC Mobile 1v1 Knockout Cup</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600;800&display=swap');
+body{margin:0;background:linear-gradient(160deg,#0d2440,#060a18 35%,#1c1438) fixed;color:#e8eefc;font-family:Inter,system-ui,sans-serif;line-height:1.5}
+main{max-width:520px;margin:auto;padding:14px}
+h1,h2{font-family:Rajdhani,sans-serif;margin:6px 0;line-height:1.2}h2{font-size:28px}
+header{position:sticky;top:0;z-index:2;background:#0b1326f5;border:1px solid #164e63;border-radius:24px;padding:14px}
+.top{display:flex;gap:12px;align-items:center}.top>div:nth-child(2){flex:1;min-width:0;font-size:12px}
+h1{font-size:26px;color:#8ef0ff}
+.ring{width:52px;height:52px;flex:none;border-radius:50%;border:4px solid transparent;background:linear-gradient(#0b1326,#0b1326) padding-box,conic-gradient(#22d3ee,#a855f7,#fbbf24,#22d3ee) border-box;display:grid;place-items:center;font:700 20px Rajdhani,sans-serif;color:#fcd34d}
+.big{width:150px;height:150px;font-size:48px;margin:8px auto}
+#cnt{border:1px solid #155e75;border-radius:12px;padding:6px 8px;color:#6ee7b7}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+button,input{font:inherit;border-radius:14px;padding:13px;border:1px solid #27395c;background:#111a30;color:#eef}
+nav button{padding:8px 2px;font-size:12px;font-weight:600}
+nav .on,.chip.on{border-color:#22d3ee;background:linear-gradient(135deg,#0e4a5f,#35245c);box-shadow:0 0 14px #22d3ee55}
+input{width:100%;box-sizing:border-box;margin:4px 0 12px}input:focus{outline:2px solid #22d3ee}
+.go{display:block;width:100%;box-sizing:border-box;background:linear-gradient(90deg,#fcd34d,#fb923c);color:#10131f;font:700 20px Rajdhani,sans-serif;letter-spacing:1px;margin:10px 0;border:0;text-align:center;text-decoration:none;padding:14px;border-radius:14px}
+.blue{background:linear-gradient(90deg,#a855f7,#06b6d4,#3b82f6);color:#fff}
+.c{border:1px solid #1e4258;background:#0d152a;border-radius:26px;padding:20px;margin:14px 0;overflow-wrap:anywhere;box-shadow:0 8px 30px #0006}
+.gold{border-color:#a1801f;box-shadow:0 0 22px #fbbf2425}.mid{text-align:center}
+.pill{display:inline-block;border:1px solid #a1801f;color:#fcd34d;border-radius:30px;padding:4px 14px;font-weight:800;font-size:13px;margin:3px}
+.g{color:#fcd34d}.prize{font:700 46px Rajdhani,sans-serif}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #27395c;border-radius:16px;padding:12px;margin:10px 0}
+#cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:11px}
+#cd div{border:1px solid #3b3568;border-radius:14px;padding:8px}#cd b{display:block;font:700 30px Rajdhani,sans-serif}
+.bar{height:10px;background:#1b2640;border-radius:9px;margin:8px 0}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#22d3ee,#fcd34d)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:7px 14px;border-radius:30px}
+.m{border-color:#155e55;border-radius:18px;padding:12px}.m button{width:100%;margin-top:6px;text-align:left}
+#qr{background:#fff;padding:14px;width:220px;margin:14px auto;border:6px solid #67e8f9;border-radius:22px}
+</style></head><body><main>
+<header><div class="top"><div class="ring lg"></div><div><h1 id="nm"></h1>32-Player FC Mobile 1v1 Knockout</div><b id="cnt"></b></div><nav></nav></header><div id="v"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+// Firebase config ekhane paste koro. null thakle shudhu DEMO mode.
+const CONFIG = null;
+const ADMIN_EMAIL = "admin@tushor.app";
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let S={name:"TUSHOR SPORTX",upi:"",players:[],win:{}},regs=[],tab="Home",admin=false,db,auth;
+const load=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};
+if(CONFIG){
+  firebase.initializeApp(CONFIG);db=firebase.firestore();auth=firebase.auth();
+  db.doc("public/state").onSnapshot(d=>{if(d.exists)S={...S,...d.data()};render(tab==="Register")});
+}else{S=load("S",S);regs=load("R",[])}
+async function save(){
+  if(db)await db.doc("public/state").set(S);
+  else{localStorage.S=JSON.stringify(S);localStorage.R=JSON.stringify(regs)}
+  render();
+}
+function who(r,m,s){
+  if(r===0)return S.players[m*2+s];
+  const pm=m*2+s,w=S.win[(r-1)+"_"+pm];
+  return w===undefined?undefined:who(r-1,pm,w);
+}
+const label=p=>p?esc(p.n)+" <small>@"+esc(p.i)+"</small>":"TBD";
+let round=-1;
+const logo=()=>esc(S.name.split(/\s+/).map(w=>w[0]).join("").slice(0,3));
+const R=["Round of 32","Round of 16","Quarter-Final","Semi-Final","Final"];
+function bracket(){
+  const champ=S.win["4_0"]===undefined?null:who(4,0,S.win["4_0"]);
+  return `<div class="c gold mid"><div style="font-size:54px">🏆</div><b class="g">TOURNAMENT CHAMPION</b><h2>${label(champ)}</h2><span class="pill">₹201 + Certificate + eSports Chance</span></div>
+<div class="chips">${["All","R32","R16","QF","SF","Final"].map((t,k)=>`<button class="chip ${round===k-1?"on":""}" onclick="round=${k-1};render()">${t}</button>`).join("")}</div>`+
+  R.map((t,r)=>round>=0&&round!==r?"":`<h2 class="g">${t}</h2>`+
+    Array.from({length:16>>r},(_,m)=>`<div class="c m"><small>M${m+1}</small>`+[0,1].map(s=>{
+      const p=who(r,m,s);
+      return `<button style="${S.win[r+"_"+m]===s?"border-color:#fcd34d":""}" ${admin&&p?`onclick="pick(${r},${m},${s})"`:""}>${label(p)}${S.win[r+"_"+m]===s?" ✅":""}</button>`}).join("")+"</div>").join("")).join("");
+}
+function copy(){navigator.clipboard.writeText(S.upi).then(()=>alert("UPI ID copy hoyeche"),()=>alert(S.upi))}
+const upi=()=>"upi://pay?pa="+encodeURIComponent(S.upi)+"&pn="+encodeURIComponent(S.name)+"&am=21&cu=INR";
+const prize=(e,t,a,x,c)=>`<div class="c ${c}"><b class="g">${e} ${t}</b><div class="prize">${a}</div>${x}</div>`;
+const row=(a,b,d)=>`<div class="row"><div><b class="g">${a}</b><br><small>${b}</small></div><h2>${d}</h2></div>`;
+const field=(id,t,ph,x="")=>`<label><b>${t} *</b><input id="${id}" placeholder="${ph}" ${x}></label>`;
+const views={
+Home:()=>`<div class="c mid"><div class="ring big">${logo()}</div><span class="pill">🎟 ENTRY FEE: ₹21</span><span class="pill">32 PLAYERS • 5 ROUNDS</span>
+<h2 style="font-size:36px">${esc(S.name)} <span style="color:#67e8f9">1v1</span><br><span style="color:#c4a1ff">Knockout</span> Cup</h2><p>Prove koro tumi FC Mobile champion!</p><p>⏳ Registration closes in</p><div id="cd"></div>
+<div class="row"><span>Slots Booked</span><b class="g">${S.players.length} / 32</b></div><div class="bar"><i style="width:${S.players.length/32*100}%"></i></div>
+<button class="go" onclick="go('Register')">⚡ BOOK SLOT — ₹21</button><button class="go blue" onclick="go('Bracket')">LIVE BRACKET</button></div>`+
+prize("🥇","1ST PRIZE • WINNER","₹201","+ Certificate<br><span class='pill'>⭐ eSports Team Chance</span>","gold")+
+prize("🥈","2ND PRIZE • RUNNER-UP","₹101","+ Certificate","")+
+`<div class="c"><h2>📅 Important Dates</h2>${row("LAST REGISTRATION","11:59 PM","1 Jan")}${row("MATCH TIMINGS","Opponent & schedule","2 Jan")}${row("TOURNAMENT","Knockout matches live","3 Jan")}</div>
+<div class="c"><h2>⚔️ Match Format</h2><p>⚽ 5 rounds 1v1 knockout.</p><p>₹ 12-digit UTR chara slot confirm hobe na.</p><p>🤝 Hack/abuse cholbe na. Room code Admin debe.</p><p>📸 Payment screenshot Instagram e pathao.</p></div>`,
+Register:()=>{
+  if(Date.now()>END||S.players.length>=32)return `<div class="c mid">Registration closed.</div>`;
+  if(!S.upi)return `<div class="c mid">Payment ekhono set kora hoyni. Admin panel e UPI ID dao.</div>`;
+  return `<div class="c gold mid"><span class="pill">ENTRY FEE: ₹21</span><h2>Step 1: Pay via UPI</h2>PhonePe, GPay, Paytm ba je kono UPI app<div id="qr"></div>
+<div class="row"><b>${esc(S.upi)}</b><button onclick="copy()">📋 Copy</button></div><a class="go blue" href="${esc(upi())}">📱 PAY ₹21 IN UPI APP</a><small>Thik ₹21 pay kore receipt theke 12-digit UTR copy koro.</small></div>
+<div class="c"><span class="pill">STEP 2: SUBMIT DETAILS</span><div class="row"><h2>Player Registration</h2><div class="mid">Slots left<h2 style="color:#34d399">${32-S.players.length}</h2></div></div>
+${field("n","FC MOBILE NAME","e.g. ProGamer",'maxlength="30"')}${field("u","FC MOBILE UID","Numeric UID",'inputmode="numeric" maxlength="20"')}${field("i","INSTAGRAM USERNAME","@yourusername",'maxlength="30"')}${field("t","PAYMENT UTR","12-digit UTR",'inputmode="numeric" maxlength="12"')}
+<small>Status Pending thakbe, Admin verify korbe.</small><button class="go" onclick="reg()">✈ SUBMIT REGISTRATION</button></div>`},
+Bracket:bracket,
+Admin:()=>!admin?`<div class="c gold mid"><div style="font-size:60px">🛡️</div><h2>Admin Panel</h2><p>Protected area</p><input id="pw" type="password" placeholder="Enter Admin Password"><button class="go" onclick="login()">UNLOCK ADMIN PANEL</button></div>`:
+`<div class="c"><div class="row"><span>Pending <h2>${regs.filter(r=>r.status==="pending").length}</h2></span><span>Approved <h2>${S.players.length}</h2></span><span>Collection <h2>₹${S.players.length*21}</h2></span></div></div>
+<div class="c"><h2>⚙️ Settings</h2>${field("sn","TOURNAMENT NAME","Name",`value="${esc(S.name)}"`)}${field("su","UPI ID","tomar@upi",`value="${esc(S.upi)}"`)}<button class="go" onclick="settings()">SAVE</button></div>
+<div class="c"><h2>⏳ Pending</h2>${regs.filter(r=>r.status==="pending").map(r=>`<div class="row"><div>${esc(r.n)} @${esc(r.i)}<br><small>UID ${esc(r.u)}<br>UTR ${esc(r.t)}</small></div><div><button onclick="decide('${esc(r.t)}',1)">✅</button> <button onclick="decide('${esc(r.t)}',0)">❌</button></div></div>`).join("")||"Kichu nei"}</div>
+<div class="c"><h2>👥 Players</h2>${S.players.map((p,k)=>`<div class="row"><span>${k+1}. ${label(p)}</span><button onclick="drop(${k})">🗑</button></div>`).join("")||"Kichu nei"}</div><p>Winner select korte player er upor tap koro.</p>`+bracket()
+};
+const END=Date.parse("2027-01-01T23:59:00+05:30");
+function render(keep){
+  $("nm").textContent=S.name;document.querySelector(".lg").innerHTML=logo();$("cnt").textContent=S.players.length+"/32"+(CONFIG?"":" · DEMO");
+  document.querySelector("nav").innerHTML=Object.keys(views).map(k=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${{Home:"🏠",Register:"➕",Bracket:"🏆",Admin:"🛡️"}[k]}<br>${k}</button>`).join("");
+  if(keep&&$("t"))return;
+  $("v").innerHTML=views[tab]();
+  if($("qr"))new QRCode($("qr"),{text:upi(),width:220,height:220});
+  tick();
+}
+function tick(){const e=$("cd");if(!e)return;const s=Math.max(0,(END-Date.now())/1000|0);
+  e.innerHTML=[[s/86400,"DAYS"],[s/3600%24,"HOURS"],[s/60%60,"MINS"],[s%60,"SECS"]].map(x=>`<div><b>${x[0]|0}</b>${x[1]}</div>`).join("")}
+function go(k){tab=k;render();scrollTo(0,0)}
+async function reg(){
+  const r={n:$("n").value.trim(),u:$("u").value.trim(),i:$("i").value.trim().replace(/^@/,""),t:$("t").value.trim(),status:"pending"};
+  if(!r.n||!/^\d+$/.test(r.u)||!r.i||!/^\d{12}$/.test(r.t))return alert("Sob details thik kore dao");
+  try{
+    if(db)await db.doc("regs/"+r.t).set(r);
+    else{if(regs.some(x=>x.t===r.t))throw 0;regs.push(r);await save()}
+    alert("Submit hoyeche! Admin verify korbe.");go("Home");
+  }catch(e){alert("Submit hoyni. UTR age use hoyeche kina dekho.")}
+}
+async function login(){
+  const p=$("pw").value;
+  try{
+    if(auth){await auth.signInWithEmailAndPassword(ADMIN_EMAIL,p);
+      db.collection("regs").onSnapshot(q=>{regs=q.docs.map(d=>d.data());render()})}
+    else if(p!=="TUSHOR7")throw 0;
+    admin=true;render();
+  }catch(e){alert("Vul password")}
+}
+function settings(){S.name=$("sn").value.trim()||S.name;S.upi=$("su").value.trim();save()}
+async function decide(t,ok){
+  const r=regs.find(x=>x.t===t);
+  if(ok&&S.players.length>=32)return alert("32 slot full");
+  r.status=ok?"approved":"rejected";
+  if(ok)S.players.push({n:r.n,i:r.i});
+  if(db)await db.doc("regs/"+t).update({status:r.status});
+  save();
+}
+function drop(k){if(confirm("Remove korle bracket result reset hobe. Sure?")){S.players.splice(k,1);S.win={};save()}}
+function pick(r,m,s){
+  S.win[r+"_"+m]=s;
+  for(let x=r+1,y=m>>1;x<5;x++,y>>=1)delete S.win[x+"_"+y];
+  save();
+}
+setInterval(tick,1000);render();
+</script></body></html>
